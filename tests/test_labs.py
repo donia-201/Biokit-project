@@ -1,3 +1,4 @@
+
 import unittest
 from collections import Counter
 
@@ -5,39 +6,69 @@ from biotoolkit.lab1_dna import (
     complement, reverse_complement, gc_content, hydrogen_bonds,
     is_palindromic_site, find_sites, most_gc_rich_window, parse_fasta, storage_mb,
 )
+
 from biotoolkit.lab3_pdp_brute import (
     brute_force_pdp, delta_multiset, mirror, n_from_len,
 )
+
 from biotoolkit.lab4_pdp_bb import distances, partial_digest, spdp
+
 from biotoolkit.lab6_motif_search import (
     hamming, total_distance, brute_force_median,
     nearest_windows, median_string_bb,
 )
 
+from biotoolkit.lab7_rearrangements import (
+    reverse, simple_reversal_sort, bfs_distances, pancake_sort,
+)
+
+
 SAMPLE = "ATGCGTTAGCGGCCATTGAATTCAAGCTTGGGGCCCGATATATTAGCGCGCGCGAATT"
-FASTA = ">seq1 test\nATGCGTTAGCGGCCATTGAATTCAAGCTTGG\nGGCCCGATATATTAGCGCGCGCGAATT\n>seq2\nTTTTAAAATATATATAGAATTCAAAA\n"
+
+FASTA = (
+    ">seq1 test\n"
+    "ATGCGTTAGCGGCCATTGAATTCAAGCTTGG\n"
+    "GGCCCGATATATTAGCGCGCGCGAATT\n"
+    ">seq2\n"
+    "TTTTAAAATATATATAGAATTCAAAA\n"
+)
 
 
 class TestLab1DNA(unittest.TestCase):
-    def test_complement(self): self.assertEqual(complement("ATGCGTTAGC"), "TACGCAATCG")
-    def test_reverse_complement(self): self.assertEqual(reverse_complement("ATGCGTTAGC"), "GCTAACGCAT")
+
+    def test_complement(self):
+        self.assertEqual(complement("ATGCGTTAGC"), "TACGCAATCG")
+
+    def test_reverse_complement(self):
+        self.assertEqual(reverse_complement("ATGCGTTAGC"), "GCTAACGCAT")
+
     def test_gc_content(self):
         self.assertEqual(gc_content("ATGCGTTAGC"), 0.5)
         self.assertAlmostEqual(gc_content("GATTACAGG"), 0.4444444444, places=6)
         self.assertEqual(gc_content(""), 0.0)
-    def test_hydrogen_bonds(self): self.assertEqual(hydrogen_bonds("GATTACA"), 16)
+
+    def test_hydrogen_bonds(self):
+        self.assertEqual(hydrogen_bonds("GATTACA"), 16)
+
     def test_palindromic_sites(self):
         self.assertTrue(is_palindromic_site("GAATTC"))
         self.assertTrue(is_palindromic_site("GGCC"))
         self.assertFalse(is_palindromic_site("GAATTG"))
+
     def test_find_sites_expected_positions(self):
         self.assertEqual(find_sites(SAMPLE, "GAATTC"), [18])
         self.assertEqual(find_sites(SAMPLE, "AAGCTT"), [24])
         self.assertEqual(find_sites(SAMPLE, "GGCC"), [11, 32])
+
     def test_find_sites_overlapping(self):
         self.assertEqual(find_sites("AAAAA", "AAA"), [1, 2, 3])
+
     def test_gc_rich_window(self):
-        self.assertEqual(most_gc_rich_window(SAMPLE, 20), (17, "GAATTCAAGCTTGGGGCCCG", 0.6))
+        self.assertEqual(
+            most_gc_rich_window(SAMPLE, 20),
+            (17, "GAATTCAAGCTTGGGGCCCG", 0.6)
+        )
+
     def test_parse_fasta(self):
         result = parse_fasta(FASTA)
         self.assertEqual(list(result), ["seq1", "seq2"])
@@ -45,27 +76,36 @@ class TestLab1DNA(unittest.TestCase):
         self.assertAlmostEqual(gc_content(result["seq1"]), 0.5172413793, places=6)
         self.assertEqual(len(result["seq2"]), 26)
         self.assertAlmostEqual(gc_content(result["seq2"]), 0.0769230769, places=6)
+
     def test_storage_mb(self):
         self.assertEqual(storage_mb(3_100_000_000, 2), 775.0)
+
     def test_lowercase_normalization(self):
         self.assertEqual(reverse_complement("atgc"), "GCAT")
+
     def test_empty_sequence_behavior(self):
         self.assertEqual(complement(""), "")
         self.assertEqual(reverse_complement(""), "")
         self.assertEqual(find_sites("", "A"), [])
+
     def test_invalid_nucleotide(self):
         with self.assertRaises(ValueError):
             complement("ATNX")
+
     def test_fasta_duplicate_and_sequence_before_header(self):
         with self.assertRaises(ValueError):
             parse_fasta(">x\nACGT\n>x\nTTTT")
+
         with self.assertRaises(ValueError):
             parse_fasta("ACGT\n>x")
+
     def test_gc_window_validation(self):
         with self.assertRaises(ValueError):
             most_gc_rich_window("ACGT", 5)
+
         with self.assertRaises(ValueError):
             most_gc_rich_window("ACGT", 0)
+
     def test_storage_validation(self):
         with self.assertRaises(ValueError):
             storage_mb(-1)
@@ -179,6 +219,60 @@ class TestLab6MotifSearch(unittest.TestCase):
 
     def test_lowercase_dna(self):
         self.assertEqual(hamming("acgt", "ACGA"), 1)
+
+
+class TestLab7Rearrangements(unittest.TestCase):
+    """Lab 7: Genome Rearrangements."""
+
+    def test_reverse(self):
+        self.assertEqual(
+            reverse((1, 2, 3, 4, 5, 6), 2, 4),
+            (1, 4, 3, 2, 5, 6)
+        )
+
+    def test_simple_reversal_sort(self):
+        result = simple_reversal_sort((2, 3, 4, 5, 1))
+        self.assertEqual(len(result), 2)
+        self.assertEqual(
+            result,
+            [
+                ((1, 5), (1, 5, 4, 3, 2)),
+                ((2, 5), (1, 2, 3, 4, 5))
+            ]
+        )
+
+    def test_bfs_distances(self):
+        distances = bfs_distances(5)
+        self.assertEqual(len(distances), 120)
+        self.assertEqual(max(distances.values()), 4)
+        self.assertEqual(distances[(2, 3, 4, 5, 1)], 2)
+
+    def test_bfs_prefix_only(self):
+        distances = bfs_distances(5, prefix_only=True)
+        self.assertEqual(len(distances), 120)
+        self.assertEqual(distances[(2, 3, 4, 5, 1)], 2)
+
+    def test_pancake_sort(self):
+        self.assertEqual(pancake_sort((3, 1, 4, 2)), [3, 4, 2, 3])
+
+    def test_single_element(self):
+        self.assertEqual(reverse((1,), 1, 1), (1,))
+        self.assertEqual(simple_reversal_sort((1,)), [])
+        self.assertEqual(bfs_distances(1), {(1,): 0})
+        self.assertEqual(pancake_sort((1,)), [])
+
+    def test_six_element_example(self):
+        permutation = (6, 1, 2, 3, 4, 5)
+
+        steps = simple_reversal_sort(permutation)
+        distances = bfs_distances(6)
+
+        self.assertEqual(len(steps), 5)
+        self.assertEqual(distances[permutation], 2)
+        self.assertEqual(max(distances.values()), 5)
+
+        ratio = len(steps) / distances[permutation]
+        self.assertEqual(ratio, 2.5)
 
 
 if __name__ == "__main__":
