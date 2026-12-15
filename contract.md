@@ -98,3 +98,101 @@ w, pairs, maps = spdp([2, 4, 5, 9, 10, 12], [2, 2, 5, 5])
 assert w == 14
 assert pairs == [(2, 12), (4, 10), (5, 9)]
 assert maps == [[0, 2, 4, 9, 14], [0, 5, 10, 12, 14]]
+
+
+
+## 9. Lab 6: Algorithms for Finding Regulatory Motifs
+
+### Public API
+
+| Function | Signature / behavior |
+|---|---|
+| `hamming` | `hamming(a: str, b: str) -> int` — Return the number of differing positions between equal-length strings. |
+| `total_distance` | `total_distance(word: str, dna: list[str]) -> int` — Sum the minimum Hamming distance between the word and any window in each DNA sequence. |
+| `brute_force_median` | `brute_force_median(dna: list[str], l: int) -> tuple[str, int]` — Find the median string by testing all `4**l` possible patterns. |
+| `nearest_windows` | `nearest_windows(v: str, dna: list[str]) -> list[int]` — Return the 1-based start position of the closest window in each sequence. |
+| `median_string_bb` | `median_string_bb(dna: list[str], l: int) -> tuple[str, int, int, int]` — Return the median pattern, total distance, vertices visited, and leaves fully examined using branch and bound. |
+
+### Conventions
+
+- DNA alphabet: `ACGT`.
+- DNA input is normalized to uppercase.
+- Hamming distance requires equal-length strings.
+- `nearest_windows` returns 1-based start positions.
+- `total_distance` uses the minimum distance over windows in each sequence, not the sum of all window distances.
+- Branch and bound uses depth-first search over prefixes.
+- A prefix is bypassed when its total distance is greater than or equal to the best distance found.
+- The empty prefix must not be evaluated using `total_distance`.
+
+### Search Tree
+
+For motif length `l`:
+
+- Total vertices: `(4**(l+1) - 1) / 3`
+- Total leaves: `4**l`
+
+Expected values:
+
+| Motif length | Vertices | Leaves |
+|---|---:|---:|
+| 6 | 5,461 | 4,096 |
+| 8 | 87,381 | 65,536 |
+
+### Official Regression Vector
+
+```python
+dna = [
+    "ACGTTTGACCGA",
+    "TTACGTAGGCAT",
+    "GGACGTCTATTC",
+    "CCATACGTAGGA"
+]
+
+assert brute_force_median(dna, 4) == ("ACGT", 0)
+
+assert nearest_windows("ACGT", dna) == [1, 3, 3, 5]
+
+assert median_string_bb(dna, 4) == ("ACGT", 0, 33, 4)
+```
+
+### Additional Experiments
+
+**Task 4 — Equivalence Theorem**
+
+Compare the maximum Motif Finding score with:
+
+` t * l - minimum_total_distance `
+
+Using `random.seed(3)`, the expected pairs are:
+
+```python
+[(10, 10), (10, 10), (11, 11)]
+```
+
+All three pairs must be equal.
+
+**Task 5 — Planted Motif**
+
+- Generate 10 random DNA sequences of length 60.
+- Plant the motif `ACGTGCAT` in each sequence with exactly one substitution.
+- Use `median_string_bb(dna, 8)`.
+
+Expected:
+- Median motif: `ACGTGCAT`
+- Total distance: `10`
+- Approximately 1,865 vertices visited out of 87,381.
+
+### Edge Cases
+
+- Reject an empty DNA collection.
+- Reject motif lengths smaller than 1 or greater than the shortest sequence.
+- Handle lowercase DNA consistently.
+- Reject unequal string lengths in Hamming distance.
+- Avoid evaluating the empty prefix in branch and bound.
+
+### Deliverables
+
+- `lab6_motif_search.py` containing all five public functions.
+- Official regression tests.
+- Printed outputs for Tasks 1–5.
+- Built-in `unittest` tests; no third-party runtime dependencies.
