@@ -254,6 +254,20 @@ class TestLab6MotifSearch(unittest.TestCase):
     def test_lowercase_dna(self):
         self.assertEqual(hamming("acgt", "ACGA"), 1)
 
+    def test_official_vectors(self):
+        self.assertEqual(brute_force_median(OFFICIAL_DNA, 4), ("ACGT", 0))
+        self.assertEqual(nearest_windows("ACGT", OFFICIAL_DNA), [1, 3, 3, 5])
+        self.assertEqual(hamming("AAAAAA", "ACAAAC"), 2)
+        self.assertEqual(total_distance("AC", ["GGACTT", "TTCAGG"]), 1)
+
+    def test_lowercase_bb(self):
+        low = [s.lower() for s in OFFICIAL_DNA]
+        self.assertEqual(median_string_bb(low, 4), ("ACGT", 0, 33, 4))
+
+    def test_invalid_symbol(self):
+        with self.assertRaises(ValueError):
+            median_string_bb(["ACNGT"], 2)
+
 "////////////////////////////////////////////////////////////////////////////////////////////////"
 class TestLab7Rearrangements(unittest.TestCase):
     """Lab 7: Genome Rearrangements."""
