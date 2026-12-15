@@ -6,6 +6,7 @@ from __future__ import annotations
 import ast
 
 from . import lab1_dna as dna
+from . import lab5_motif_score as motif
 from . import lab7_rearrangements as rearrangements
 
 
@@ -32,6 +33,22 @@ else:
     }
 
 
+# Lab 5 functions
+LAB5_FUNCTIONS = (
+    "profile",
+    "consensus",
+    "score",
+    "info_content",
+    "greedy_motif_search",
+    "brute_force_motif",
+    "brute_force_motif_parallel",
+)
+
+lab5_functions = {
+    name: getattr(motif, name) for name in LAB5_FUNCTIONS
+}
+
+
 # Lab 7 functions
 LAB7_FUNCTIONS = (
     "reverse",
@@ -49,8 +66,10 @@ lab7_functions = {
 # All available functions
 FUNCTIONS = {
     **lab1_functions,
+    **lab5_functions,
     **lab7_functions,
 }
+FUNCTIONS.update({ "profile": motif.profile, "consensus": motif.consensus, "score": motif.score, "info_content": motif.info_content, "greedy_motif_search": motif.greedy_motif_search, "brute_force_motif": motif.brute_force_motif, "brute_force_motif_parallel": motif.brute_force_motif_parallel,})
 
 
 class SafeEvaluator(ast.NodeVisitor):
@@ -79,6 +98,10 @@ class SafeEvaluator(ast.NodeVisitor):
         return tuple(self.visit(x) for x in node.elts)
 
     def visit_Call(self, node):
+        if not isinstance(node.func, ast.Name) or node.func.id not in FUNCTIONS: raise ValueError("Only registered BioKit functions may be called")
+        if node.keywords: raise ValueError("Keyword arguments are not supported in this REPL")
+        return FUNCTIONS[node.func.id](*[self.visit(x) for x in node.args])
+    def generic_visit(self, node): raise ValueError(f"Unsupported expression: {type(node).__name__}")
         if not isinstance(node.func, ast.Name) or node.func.id not in FUNCTIONS:
             raise ValueError("Only registered functions may be called")
 
@@ -108,8 +131,7 @@ def _evaluate(expression, variables):
 
 def main() -> None:
     variables = {}
-
-    print("BioKit REPL (Labs 1 and 7 enabled). Type help or quit.")
+        print("BioKit REPL (Labs 1, 5 and 7 enabled). Type help or quit.")
 
     while True:
         try:
@@ -126,11 +148,14 @@ def main() -> None:
             break
 
         if line == "help":
-            print(
+            print("Commands: help, help <function>, ls, set name = expression, function(args), quit")
+            print("Available functions:", ", ".join(FUNCTIONS))
+                       print(
                 "Commands: help, help <function>, ls, "
                 "set name = expression, function(args), quit"
             )
             print("Lab 1 functions:", ", ".join(lab1_functions))
+            print("Lab 5 functions:", ", ".join(FUNCTIONS))
             print("Lab 7 functions:", ", ".join(lab7_functions))
             continue
 
