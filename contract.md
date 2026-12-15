@@ -11,6 +11,7 @@
 |---|---|---|---|
 | `lab1_dna.py` | [Your name] | [Reviewer] | Implemented |
 | `lab5_motif_score.py` | [Sohaila] | [chromocode] | Implemented |
+| lab6_motif_search.py | Shahd | zahwa | Implemented |
 | `parallel.py` | [Sohaila] | [chromocode] | Implemented |
 | `cli.py` | [Your name] | [Reviewer] | Lab 1 commands implemented |
 | `repl.py`, `__main__.py` | [Your name] | [Reviewer] | Lab 1 registry implemented |
