@@ -98,7 +98,7 @@ w, pairs, maps = spdp([2, 4, 5, 9, 10, 12], [2, 2, 5, 5])
 assert w == 14
 assert pairs == [(2, 12), (4, 10), (5, 9)]
 assert maps == [[0, 2, 4, 9, 14], [0, 5, 10, 12, 14]]
-
+```
 
 
 ## 9. Lab 6: Algorithms for Finding Regulatory Motifs
