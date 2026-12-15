@@ -3,7 +3,7 @@ from __future__ import annotations
 import tkinter as tk
 from tkinter import ttk, messagebox
 from . import lab1_dna as dna
-
+from .lab5_motif_score import brute_force_motif_parallel
 def main() -> None:
     root = tk.Tk()
     root.title("BioKit – Lab 1 DNA Toolkit")
@@ -60,6 +60,55 @@ def main() -> None:
         try: storage_result.config(text=f"Estimated storage: {dna.storage_mb(int(bases_var.get()), int(bits_var.get())):.3f} MB")
         except Exception as exc: messagebox.showerror("Input error", str(exc))
     ttk.Button(storage_tab, text="Calculate", command=calculate_storage).pack(anchor="w")
+    motif_tab = ttk.Frame(tabs, padding=12)
+    tabs.add(motif_tab, text="Motif Analysis")
+    ttk.Label( motif_tab,   text="Enter DNA sequences (one sequence per line):" ).pack(anchor="w")
+    motif_box = tk.Text(motif_tab, height=8, wrap="word")
+    motif_box.pack(fill="x", pady=6)
+    ttk.Label(motif_tab, text="Motif length:").pack(anchor="w")
+    motif_length_var = tk.StringVar(value="3")
+    ttk.Entry( motif_tab, textvariable=motif_length_var, width=10).pack(anchor="w", pady=4)
+
+    ttk.Label(motif_tab, text="Number of processes:").pack(anchor="w")
+    jobs_var = tk.StringVar(value="2")
+    ttk.Entry( motif_tab, textvariable=jobs_var, width=10 ).pack(anchor="w", pady=4)
+    motif_result = tk.Text( motif_tab, height=8, wrap="word", state="disabled" )
+    motif_result.pack(fill="both", expand=True, pady=8)
+
+    def analyze_motifs():
+        try:
+            sequences = [  line.strip().upper() for line in motif_box.get("1.0", "end").splitlines()  if line.strip()]
+
+            motif_length = int(motif_length_var.get())
+            jobs = int(jobs_var.get())
+
+            # Validate input
+            if not sequences:
+                raise ValueError("Enter at least one DNA sequence.")
+
+            if motif_length <= 0:
+                raise ValueError("Motif length must be positive.")
+
+            if jobs <= 0:
+                raise ValueError("Number of processes must be positive.")
+
+            positions, result_score = brute_force_motif_parallel( sequences, motif_length, jobs  )
+
+            output = (
+                f"Best motif positions: {positions}\n"
+                f"Best motif score: {result_score}\n"
+                f"Processes used: {jobs}" )
+
+            motif_result.configure(state="normal")
+            motif_result.delete("1.0", "end")
+            motif_result.insert("end", output)
+            motif_result.configure(state="disabled")
+
+        except Exception as exc:
+            messagebox.showerror("Motif Analysis Error", str(exc))
+
+    ttk.Button( motif_tab, text="Run Parallel Motif Search", command=analyze_motifs ).pack(anchor="w")
+
     root.mainloop()
 
 if __name__ == "__main__": main()

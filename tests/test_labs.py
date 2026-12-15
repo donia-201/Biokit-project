@@ -3,6 +3,7 @@ from biotoolkit.lab1_dna import (
     complement, reverse_complement, gc_content, hydrogen_bonds,
     is_palindromic_site, find_sites, most_gc_rich_window, parse_fasta, storage_mb,
 )
+from biotoolkit.lab5_motif_score import ( profile, consensus, score, info_content, windows, greedy_motif_search, brute_force_motif, brute_force_motif_parallel)
 
 SAMPLE = "ATGCGTTAGCGGCCATTGAATTCAAGCTTGGGGCCCGATATATTAGCGCGCGCGAATT"
 FASTA = ">seq1 test\nATGCGTTAGCGGCCATTGAATTCAAGCTTGG\nGGCCCGATATATTAGCGCGCGCGAATT\n>seq2\nTTTTAAAATATATATAGAATTCAAAA\n"
@@ -42,5 +43,69 @@ class TestLab1DNA(unittest.TestCase):
         with self.assertRaises(ValueError): most_gc_rich_window("ACGT", 0)
     def test_storage_validation(self):
         with self.assertRaises(ValueError): storage_mb(-1)
+
+
+class TestLab5Motif(unittest.TestCase):
+    def test_profile(self):
+        result = profile(["AT", "AG"])
+
+        self.assertEqual(result["A"], [2, 0])
+        self.assertEqual(result["C"], [0, 0])
+        self.assertEqual(result["G"], [0, 1])
+        self.assertEqual(result["T"], [0, 1])
+
+    def test_consensus(self):
+        self.assertEqual(consensus(["AT", "AG"]), "AT")
+
+    def test_score(self):
+        self.assertEqual(score(["AT", "AT"]), 4)
+        self.assertEqual(score(["AT", "AG"]), 3)
+
+    def test_info_content(self):
+        self.assertAlmostEqual(info_content([2, 2]), 1.0)
+        self.assertAlmostEqual(info_content([4, 0, 0, 0]), 2.0)
+
+    def test_windows(self): self.assertEqual( windows("ACGT", 2), ["AC", "CG", "GT"] )
+
+    def test_greedy_search(self):
+        result = greedy_motif_search( ["ACGT", "ACGT", "ACGT"], 2 )
+
+        self.assertEqual(len(result), 3)
+        self.assertTrue(all(len(motif) == 2 for motif in result))
+
+    # Test serial brute-force search.
+    def test_brute_force(self):
+        positions, result_score = brute_force_motif(
+            ["ACGT", "ACGT"], 2 )
+
+        self.assertEqual(positions, (1, 1))
+        self.assertEqual(result_score, 4)
+
+    def test_parallel_brute_force(self):
+        positions, result_score = brute_force_motif_parallel(
+            ["ACGT", "ACGT"],
+            2,
+            2
+        )
+
+        self.assertEqual(positions, (1, 1))
+        self.assertEqual(result_score, 4)
+
+    def test_serial_and_parallel_agree(self):
+        dna = ["ACGT", "ACGT", "ACGT"]
+
+        serial_result = brute_force_motif(dna, 2)
+        parallel_result = brute_force_motif_parallel(dna, 2, 2)
+
+        self.assertEqual(serial_result, parallel_result)
+
+    def test_invalid_jobs(self):
+        with self.assertRaises(ValueError):
+            brute_force_motif_parallel(["ACGT", "ACGT"], 2, 0)
+
+    def test_invalid_motif_length(self):
+        with self.assertRaises(ValueError):
+            brute_force_motif_parallel(["ACGT", "ACGT"], 5, 2)
+
 
 if __name__ == "__main__": unittest.main()

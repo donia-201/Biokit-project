@@ -10,6 +10,8 @@
 | Component | Primary owner | Secondary reviewer | Status |
 |---|---|---|---|
 | `lab1_dna.py` | [Your name] | [Reviewer] | Implemented |
+| `lab5_motif_score.py` | [Sohaila] | [chromocode] | Implemented |
+| `parallel.py` | [Sohaila] | [chromocode] | Implemented |
 | `cli.py` | [Your name] | [Reviewer] | Lab 1 commands implemented |
 | `repl.py`, `__main__.py` | [Your name] | [Reviewer] | Lab 1 registry implemented |
 | `gui.py` | [Your name] | [Reviewer] | Optional Tkinter Lab 1 GUI |

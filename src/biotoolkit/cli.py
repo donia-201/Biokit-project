@@ -4,7 +4,7 @@ import argparse
 from pathlib import Path
 import sys
 from . import lab1_dna as dna
-
+from biotoolkit.lab5_motif_score import ( profile, consensus, score,info_content, greedy_motif_search, brute_force_motif,brute_force_motif_parallel)
 
 def _read_sequence(args) -> str:
     if getattr(args, "fasta", None):
@@ -46,6 +46,12 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--bases", type=int, required=True)
     p.add_argument("--bits", type=int, default=2)
 
+    motif = sub.add_parser("motif", help="Lab 5 motif analysis")
+    motif.add_argument("dna", nargs="+", help="DNA sequences to analyze" )
+    motif.add_argument( "-l", "--length", type=int, required=True, help="Length of the motif"  )
+    motif.add_argument("-j", "--jobs", type=int, default=1, help="Number of parallel processes")
+    motif.add_argument( "-a", "--algorithm", choices=["score", "greedy", "brute", "parallel"], default="parallel", help="Algorithm to execute" )
+
     gui = sub.add_parser("gui", help="open the optional Tkinter Lab 1 GUI")
     return parser
 
@@ -76,6 +82,35 @@ def main(argv: list[str] | None = None) -> int:
             print(dna.most_gc_rich_window(args.sequence, args.window))
         elif args.command == "storage":
             print(f"{dna.storage_mb(args.bases, args.bits):.3f} MB")
+        elif args.command == "motif":
+            if args.length <= 0:
+                raise ValueError("Motif length must be positive.")
+
+            if args.jobs <= 0:
+                raise ValueError("Number of processes must be positive.")
+            sequences = [seq.upper() for seq in args.dna]
+
+            if any(len(seq) < args.length for seq in sequences):
+                raise ValueError("Motif length exceeds a sequence length.")
+            if args.algorithm == "score":
+                print("Profile:", profile(sequences))
+                print("Consensus:", consensus(sequences))
+                print("Score:", score(sequences))
+
+            elif args.algorithm == "greedy":
+                result = greedy_motif_search(sequences, args.length)
+                print("Motifs:", result)
+                print("Score:", score(result))
+
+            elif args.algorithm == "brute":
+                positions, result_score = brute_force_motif( sequences, args.length)
+
+                print("Positions:", positions)
+                print("Score:", result_score)
+            elif args.algorithm == "parallel":
+                positions, result_score = brute_force_motif_parallel( sequences, args.length, args.jobs)
+                print("Positions:", positions)
+                print("Score:", result_score)
         elif args.command == "gui":
             from .gui import main as gui_main
             gui_main()
