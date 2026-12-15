@@ -17,7 +17,8 @@
 | `tests/test_labs.py` | [Your name] | [Reviewer] | Lab 1 tests implemented |
 | `tests/test_pipeline.py` | [Assigned owner] | [Reviewer] | Full parity tests deferred |
 | `pyproject.toml` | [Your name] | [Reviewer] | Implemented |
-| Labs 2-7 modules | [Respective owners] | [Reviewers] | Reserved placeholders |
+| `lab4_pdp_bb.py` | [Mariam] | [Donia] | Implemented |
+| Other Labs 2-7 modules | [Respective owners] | [Reviewers] | Pending / In progress |
 
 Replace bracketed ownership fields with actual team names before submission.
 
@@ -62,3 +63,36 @@ Run `python -m unittest discover -s tests -v`. Lab 1 regression tests assert the
 
 ## 7. Pending integration
 Labs 2-7 owners should implement their public APIs from the instructor contract without changing signatures. The final pipeline and full CLI subcommands are enabled after all modules are integrated.
+---
+
+## 8. Lab 4: Restriction Mapping by Branch and Bound
+
+### Public API
+
+| Function | Signature / behavior |
+|---|---|
+| `distances` | `distances(y: int, X: list[int]) -> Counter[int]` |
+| `partial_digest` | `partial_digest(L: list[int] \| Counter[int]) -> tuple[list[list[int]], dict[str, int]]` |
+| `place` | `place(L: Counter[int], X: list[int], w: int, sols: list[list[int]], stats: dict[str, int]) -> None` |
+| `spdp` | `spdp(gamma: list[int], lam: list[int]) -> tuple[int, list[tuple[int, int]], list[list[int]]]` |
+
+### Conventions
+- Multisets use `collections.Counter` (not `set`) to preserve multiplicity.
+- PDP solutions are lexicographically sorted for determinism.
+- `stats` has keys `"calls"` and `"tested"`.
+- `place` mutates `sols` and `stats` in place.
+- Candidate `y` and `w - y` are tested separately, except when `y == w - y` (counted once).
+
+### Edge cases
+- `partial_digest([])` returns `([], {"calls": 0, "tested": 0})` without calling `max([])`.
+
+### Regression vector
+```python
+L = [2, 2, 3, 3, 4, 5, 6, 7, 8, 10]
+solutions, stats = partial_digest(L)
+assert solutions == [[0, 2, 4, 7, 10], [0, 3, 6, 8, 10]]
+assert stats == {"calls": 7, "tested": 10}
+w, pairs, maps = spdp([2, 4, 5, 9, 10, 12], [2, 2, 5, 5])
+assert w == 14
+assert pairs == [(2, 12), (4, 10), (5, 9)]
+assert maps == [[0, 2, 4, 9, 14], [0, 5, 10, 12, 14]]
